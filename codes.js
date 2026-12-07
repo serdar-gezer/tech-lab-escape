@@ -1,8 +1,8 @@
 /* Student codes and exit codes. Shared by the game (site) and the teacher tools (node / checker). */
 (function (root) {
   const ALPH = "ACDEFHJKMNPRTUVWXY3479";
-  const WORDS = ["CABLE", "BOARD", "MEMORY", "DRIVE", "PIXEL"];
-  const ROOM_SIZE = 10, BONUS = 2;
+  const WORDS = ["CABLE", "BOARD", "MEMORY", "PIXEL"];
+  const ROOM_SIZE = 13, BONUS = 2;
   function fnv(s) {
     let h = 0x811c9dc5;
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
@@ -23,13 +23,13 @@
     for (let i = 0; i < 4; i++) { out += ALPH[h % ALPH.length]; h = Math.floor(h / ALPH.length); }
     return out;
   }
-  // score packed as main*3+bonus (main 0..10, bonus 0..2)
+  // score packed as main*3+bonus (main 0..13, bonus 0..2)
   function exitCode(student, room, main, bonus) {
     return WORDS[room - 1] + "-" + suffix(student, room, main * 3 + bonus);
   }
   function checkExit(student, code) {
     const c = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-    for (let r = 1; r <= 5; r++) {
+    for (let r = 1; r <= WORDS.length; r++) {
       const w = WORDS[r - 1];
       if (!c.startsWith(w)) continue;
       const suf = c.slice(w.length);

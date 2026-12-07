@@ -9,7 +9,7 @@
 <style>
 /* VOICE game for 8th graders: an escape room, playful but very easy to read
    IDEA the lab is a giant circuit board; each room is a chip wired to the next one by gold traces
-   PICTURE the board map with 5 glowing room chips; inside a room, the puzzle card is the picture
+   PICTURE the board map with 4 glowing room chips; inside a room, the puzzle card is the picture
    COLOUR PCB green ground, gold traces, white cards, LED green for right, coral for wrong
    TYPE Chakra Petch (silkscreen-like) for titles + Atkinson Hyperlegible (made for easy reading) for text
    LAYOUT laptop: map full width, rooms in a wired row; phone: chips stack down one trace */
@@ -39,7 +39,7 @@ input.field{font:700 22px "Chakra Petch",sans-serif;letter-spacing:.06em;text-tr
 /* board map */
 .map{position:relative;background:var(--pcb2);border:2px solid #1d6a52;border-radius:18px;padding:22px;overflow:hidden}
 .map svg.traces{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
-.chips{position:relative;z-index:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
+.chips{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
 .chip{position:relative;background:#16241f;color:#cfe1d8;border:0;border-radius:10px;padding:16px 12px 14px;text-align:left;min-height:178px;cursor:pointer;display:flex;flex-direction:column;gap:6px;box-shadow:inset 0 0 0 2px #2c3d36,0 6px 0 #04140e;font:inherit}
 .chip::before,.chip::after{content:"";position:absolute;left:12px;right:12px;height:6px;background:repeating-linear-gradient(90deg,#c9a24a 0 6px,transparent 6px 12px)}
 .chip::before{top:-6px}.chip::after{bottom:-6px}
@@ -221,7 +221,7 @@ i.conf{position:fixed;top:-12px;width:10px;height:14px;pointer-events:none;z-ind
     <div class="login">
       <div class="intro">
         <h1>Tech Lab Escape</h1>
-        <p>The smart lock on the computer lab broke, and you are stuck inside! Five rooms stand between you and the exit. Each room is full of hardware puzzles.</p>
+        <p>The smart lock on the computer lab broke, and you are stuck inside! Four rooms stand between you and the exit. Each room is full of hardware puzzles.</p>
         <p>Solve a room and you get an <b>exit code</b>. Type that code in CodeHS. It also opens the next room tomorrow.</p>
         <form id="loginForm" autocomplete="off">
           <label for="code" class="hidden">Your student code</label>

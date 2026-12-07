@@ -304,7 +304,7 @@ function r3bFit(R) {
 function r4Photo(R) {
   const P = [["hdd", "Hard disk drive (HDD)"], ["sata_ssd", "SATA SSD"], ["nvme_ssd", "NVMe SSD (M.2)"]];
   const a = R.int(0, 2);
-  return { kind: "mc", story: "A drive is sitting on the storage room table.", img: P[a][0], q: "What kind of drive is this?",
+  return { kind: "mc", story: "A drive is sitting on the vault table.", img: P[a][0], q: "What kind of drive is this?",
     opts: [P[a][1], ...P.filter((x, i) => i !== a).map(x => x[1]), "RAM stick"], ans: 0,
     hint: "HDD = thick metal box. SATA SSD = thin flat box. NVMe = small, flat stick with chips on it.",
     why: "HDDs are thick boxes with spinning disks. SATA SSDs are thin boxes. NVMe SSDs are small sticks that go in the M.2 slot." };
@@ -317,7 +317,7 @@ function r4Speed(R) {
 }
 function r4Moving(R) {
   const v = R.int(0, 1);
-  return { kind: "mc", noPics: true, story: "The storage room door asks a question.",
+  return { kind: "mc", noPics: true, story: "A locked drive shelf in the vault asks a question.",
     q: v ? "Which drive has a spinning disk and a moving arm inside?" : "Which drive is easiest to damage if a running laptop is dropped?",
     opts: ["Hard disk drive (HDD)", "SATA SSD", "NVMe SSD", "They are all the same"], ans: 0,
     hint: "SSDs have no moving parts. Which drive DOES have moving parts?",
@@ -466,21 +466,18 @@ function r5bFix(R) {
 
 const ROOMS = [
   { name: "The Cable Closet", topic: "Computer basics, ports and cables", color: "#f2b33d",
-    intro: "The lab door is locked. The control panel is in a closet full of cables and devices. Solve 10 puzzles to unlock the door.",
-    main: [r1Type, r1InOut, r1Parts, r1Cable, r1Usb, r1UsbC, r1Spot, r1Wifi, r1Monitor, r1Gen], bonus: [r1bCopy, r1bBoth] },
-  { name: "Motherboard Maze", topic: "Motherboard parts and form factors", color: "#5ad1e6",
+    intro: "The lab door is locked. The control panel is in a closet full of cables and devices. Solve 13 puzzles to unlock the door.",
+    main: [r1Type, r1InOut, r1bBoth, r1Parts, r2Job, r1Gen, r1Cable, r1Usb, r1UsbC, r1Spot, r1Wifi, r1Monitor, r1bCopy], bonus: [r3bLaptop, r3bFit] },
+  { name: "Motherboard Maze", topic: "Motherboard parts, form factors and building", color: "#5ad1e6",
     intro: "Behind the door is a giant motherboard. Find the parts and learn their jobs to get through the maze.",
-    main: [r2Spot("cpu"), r2Spot("ram"), r2Match, r2Spot("pcie"), r2Size, r2Spot("m2"), r2Case, r2Spot("sata"), r2Standoff, r2Install],
-    bonus: [r2Job, r2bSlots, r2bWhere, r2Spot("power24")] },
-  { name: "Memory Vault", topic: "RAM and data units", color: "#c58bff",
-    intro: "The vault is protected by memory puzzles and data unit math. Remember: 1 GB = about 1,000 MB, 1 TB = about 1,000 GB.",
-    main: [r3Sort, r3Lost, r3Units, r3Bits, r3GbMb, r3MbGb, r3TbGb, r3Photos, r3Ddr, r3Pick], bonus: [r3bLaptop, r3bFit] },
-  { name: "The Storage Room", topic: "HDD, SSD and NVMe", color: "#7ee08a",
-    intro: "Shelves of drives everywhere. Pick the right drive for each job to find the key.",
-    main: [r4Photo, r4Speed, r4Moving, r4Slow, r4Free, r4Ssd, r4NoM2, r4Missing, r4Price, r4Backup], bonus: [r4bCompare, r4bTime] },
-  { name: "The Graphics Lab", topic: "GPU, CPU, NPU and TPU", color: "#ff7a6b",
+    main: [r2Spot("cpu"), r2Spot("ram"), r2Match, r2Spot("pcie"), r2Spot("m2"), r2Spot("sata"), r2Spot("power24"), r2Size, r2Case, r3Ddr, r2bSlots, r2Standoff, r2Install],
+    bonus: [r2bWhere, r4NoM2] },
+  { name: "The Memory Vault", topic: "RAM, storage and data units", color: "#c58bff",
+    intro: "The vault is full of memory sticks and drives. Solve the data unit math and pick the right drives. Remember: 1 GB = about 1,000 MB, 1 TB = about 1,000 GB.",
+    main: [r3Sort, r3Lost, r3Units, r3Bits, r3GbMb, r3TbGb, r3Photos, r4Photo, r4Speed, r4Moving, r4Slow, r4Free, r4Ssd], bonus: [r3MbGb, r4bTime, r4Price] },
+  { name: "The Graphics Lab", topic: "GPU, CPU, NPU, TPU and buying parts", color: "#ff7a6b",
     intro: "The last room! The exit is controlled by the graphics lab. Solve it and you are free.",
-    main: [r5Chips, r5Type, r5Vram, r5Spot, r5Laptop, r5Photo, r5Who, r5Budget, r5Parallel, r5Build], bonus: [r5bRam, r5bFix] }
+    main: [r5Chips, r5Type, r5Vram, r5Photo, r5Spot, r5Who, r5Parallel, r5Laptop, r5Budget, r3Pick, r4Missing, r4Backup, r5Build], bonus: [r5bRam, r5bFix, r4bCompare] }
 ];
 const CATALOG = CAT;
 const api = { ROOMS, CATALOG, NAMES: [...ADULTS, ...KIDS] };

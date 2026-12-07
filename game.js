@@ -67,7 +67,7 @@ function spotPhoto(kind) {
 }
 
 /* ---------- map ---------- */
-const CHIP_PHOTO = ["cable_usbc_a", "motherboard", "ram_ddr4_kit", "hdd", "gpu_3fan"];
+const CHIP_PHOTO = ["cable_usbc_a", "motherboard", "ram_ddr4_kit", "gpu_3fan"];
 
 function mapHTML(preview) {
   const chips = ROOMS.map((rm, k) => {
@@ -103,12 +103,12 @@ function showMap() {
   $("#loginView").classList.add("hidden"); $("#roomView").classList.add("hidden");
   const v = $("#mapView"); v.classList.remove("hidden");
   const total = ROOMS.reduce((a, _, k) => a + (S.rooms[k + 1]?.done ? 1 : 0), 0);
-  v.innerHTML = `<div class="top"><h2>${total === 5 ? "You escaped!" : "The lab map"}</h2><span class="sp"></span>
-    <span class="tag">Student: <b>${esc(S.student)}</b></span><span class="tag">${total} of 5 rooms</span>
+  v.innerHTML = `<div class="top"><h2>${total === ROOMS.length ? "You escaped!" : "The lab map"}</h2><span class="sp"></span>
+    <span class="tag">Student: <b>${esc(S.student)}</b></span><span class="tag">${total} of ${ROOMS.length} rooms</span>
     <button class="btn ghost" id="storyBtn">Watch the story</button><button class="btn ghost" id="catBtn">Parts catalog</button><button class="btn ghost" id="outBtn">Log out</button></div>
-    <p>${total === 5 ? "All five doors are open. Make sure all 5 exit codes are in CodeHS." : "Click an open room. When you finish a room, write its exit code in CodeHS."}</p>
+    <p>${total === ROOMS.length ? `All ${ROOMS.length} doors are open. Make sure all ${ROOMS.length} exit codes are in CodeHS.` : "Click an open room. When you finish a room, write its exit code in CodeHS."}</p>
     <div class="map" id="theMap">${mapHTML(false)}</div>
-    <div class="rules"><div><b>One room a day</b>Monday Room 1, Tuesday Room 2, and so on. Friday is Room 5.</div>
+    <div class="rules"><div><b>One room a day</b>Monday Room 1, Tuesday Room 2, Wednesday Room 3, Thursday Room 4. Friday is catch-up day: finish any room you have not finished.</div>
     <div><b>Green lights = points</b>Every puzzle right on the first try lights a green light. Read carefully before you press Check.</div>
     <div><b>Exit codes go in CodeHS</b>At the end of each room you get an exit code. Type it in CodeHS. It also opens the next room.</div></div>
     <details><summary>Photo credits</summary><p>Photos from Wikimedia Commons and Flickr (found with Openverse), resized. ${CREDITS.map(c => `${esc(c[0])}: ${esc(c[1])}, ${esc(c[2])}`).join(" · ")} · ${(Photos.credits || []).map(c => `<a href="${esc(c[4])}">${esc(c[1])}</a>: ${esc(c[2])}, ${esc(c[3])}`).join(" · ")}</p></details>`;
@@ -119,7 +119,7 @@ function showMap() {
   });
   $("#catBtn").onclick = showCatalog;
   $("#storyBtn").onclick = () => Scenes.showStory($("#ov"), () => {});
-  if (total === 5 && !S.cheered) { S.cheered = true; save(); Scenes.confetti(); }
+  if (total === ROOMS.length && !S.cheered) { S.cheered = true; save(); Scenes.confetti(); }
   $("#outBtn").onclick = () => { try { localStorage.removeItem("tle:last"); } catch (e) {} S = null; v.classList.add("hidden"); $("#loginView").classList.remove("hidden"); $("#code").value = ""; };
 }
 function askDoor(r) {
@@ -326,7 +326,7 @@ function finishRoom() {
   showDone();
 }
 function showDone() {
-  const st = roomState(R0), last = R0 === 5;
+  const st = roomState(R0), last = R0 === ROOMS.length;
   $("#roomView").innerHTML = header() + `<div class="card door">${Scenes.doorScene(ROOMS[R0 - 1].color, last)}<h2>${last ? "You escaped the Tech Lab!" : `Room ${R0} complete!`}</h2>
     <p>First try: <b>${st.main} of ${N}</b>${st.bonus ? ` · Bonus: <b>${st.bonus}</b>` : ""}</p>
     <p>Your exit code:</p><div class="bigcode">${esc(st.code)}</div>
