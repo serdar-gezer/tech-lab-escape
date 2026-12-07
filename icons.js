@@ -5,7 +5,7 @@ const scr = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" 
 const pins = (x, y, w, h, n) => { let o = ""; for (let i = 0; i < n; i++) { const t = (i + .5) / n; o += `<rect x="${x + t * w - 1.2}" y="${y - 6}" width="2.4" height="6" fill="${Y}"/><rect x="${x + t * w - 1.2}" y="${y + h}" width="2.4" height="6" fill="${Y}"/><rect x="${x - 6}" y="${y + t * h - 1.2}" width="6" height="2.4" fill="${Y}"/><rect x="${x + w}" y="${y + t * h - 1.2}" width="6" height="2.4" fill="${Y}"/>`; } return o; };
 const chip = (txt, col) => `<rect x="14" y="14" width="36" height="36" rx="4" fill="${D}"/>${pins(14, 14, 36, 36, 5)}<rect x="19" y="19" width="26" height="26" rx="2" fill="${col}"/><text x="32" y="37" text-anchor="middle" font-family="Chakra Petch,Arial" font-weight="700" font-size="${txt.length > 2 ? 11 : 14}" fill="#fff">${txt}</text>`;
 const boardSz = s => { const w = 18 + s * 12, x = 32 - w / 2; return `<rect x="${x}" y="${x}" width="${w}" height="${w}" rx="2" fill="#1f7a55"/><rect x="${x + w * .2}" y="${x + w * .15}" width="${w * .28}" height="${w * .28}" fill="${L}"/><path d="M${x + w * .62} ${x + w * .12}v${w * .4}M${x + w * .72} ${x + w * .12}v${w * .4}" stroke="${D}" stroke-width="2"/><rect x="${x + w * .15}" y="${x + w * .7}" width="${w * .6}" height="3" fill="${D}"/>`; };
-const unit = (lab, n) => { const s = [4, 6, 9, 12, 15, 18][n]; return `<rect x="${32 - s}" y="${40 - s * 1.4}" width="${s * 2}" height="${s * 1.4}" rx="2" fill="${[S, B, G, Y, O, R][n]}" stroke="${D}" stroke-width="1.5"/><text x="32" y="58" text-anchor="middle" font-family="Chakra Petch,Arial" font-weight="700" font-size="11" fill="${D}">${lab}</text>`; };
+const unit = (lab, n) => { const s = 12; return `<rect x="${32 - s}" y="${40 - s * 1.4}" width="${s * 2}" height="${s * 1.4}" rx="2" fill="${[S, B, G, Y, O, R][n]}" stroke="${D}" stroke-width="1.5"/><text x="32" y="58" text-anchor="middle" font-family="Chakra Petch,Arial" font-weight="700" font-size="11" fill="${D}">${lab}</text>`; };
 const I = {
   smartphone: `<rect x="19" y="5" width="26" height="54" rx="6" fill="${D}"/>${scr(22, 11, 20, 40)}<circle cx="32" cy="55" r="2" fill="${M}"/>`,
   tablet: `<rect x="6" y="10" width="52" height="44" rx="6" fill="${D}"/>${scr(11, 15, 42, 34)}<circle cx="55" cy="32" r="1.6" fill="${M}"/>`,
@@ -32,8 +32,13 @@ const I = {
   ssd: `<rect x="10" y="10" width="44" height="44" rx="4" fill="${L}" stroke="${M}" stroke-width="2"/><rect x="16" y="18" width="32" height="14" rx="2" fill="${B}"/><text x="32" y="29" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" font-family="Arial">SSD</text><path d="M18 44h28" stroke="${M}" stroke-width="2"/>`,
   hdd: `<rect x="10" y="6" width="44" height="52" rx="4" fill="${L}" stroke="${M}" stroke-width="2"/><circle cx="32" cy="27" r="16" fill="#9aa6ad"/><circle cx="32" cy="27" r="4" fill="${M}"/><path d="M46 46L34 30" stroke="${D}" stroke-width="3" stroke-linecap="round"/><circle cx="46" cy="47" r="3" fill="${D}"/>`,
   nvme: `<rect x="4" y="24" width="56" height="16" rx="2" fill="${D}"/>${[0, 1, 2].map(i => `<rect x="${10 + i * 14}" y="27" width="11" height="10" fill="${M}"/>`).join("")}<rect x="54" y="26" width="4" height="12" fill="${Y}"/><circle cx="7" cy="32" r="2" fill="${L}"/>`,
-  board: boardSz(3), atx: boardSz(3), matx: boardSz(2), itx: boardSz(1),
-  psu: `<rect x="6" y="12" width="52" height="40" rx="3" fill="${M}"/><circle cx="24" cy="32" r="13" fill="${D}"/>${[5, 9].map(r => `<circle cx="24" cy="32" r="${r}" fill="none" stroke="${M}" stroke-width="1.5"/>`).join("")}<rect x="44" y="20" width="8" height="10" rx="1" fill="${D}"/><path d="M48 38l-3 6h4l-3 6" stroke="${Y}" stroke-width="2" fill="none"/>`,
+  sock: `<rect x="10" y="10" width="44" height="44" rx="4" fill="${L}"/><rect x="16" y="16" width="32" height="32" rx="2" fill="#3a3c40"/>${Array.from({ length: 36 }, (_, i) => `<circle cx="${20 + (i % 6) * 4.8}" cy="${20 + Math.floor(i / 6) * 4.8}" r="1.1" fill="${Y}"/>`).join("")}<path d="M10 14l-4 -4h6z" fill="${Y}"/>`,
+  ramslot: [14, 26, 38, 50].map(x => `<rect x="${x - 3}" y="6" width="6" height="52" rx="1" fill="#1b1b1f"/><rect x="${x - 4}" y="2" width="8" height="5" rx="1" fill="${L}"/><rect x="${x - 4}" y="57" width="8" height="5" rx="1" fill="${L}"/>`).join(""),
+  pcieslot: `<rect x="2" y="26" width="52" height="12" rx="2" fill="#1b1b1f"/><rect x="5" y="30" width="46" height="4" fill="#3a3a44"/><rect x="52" y="22" width="10" height="20" rx="2" fill="${L}"/><rect x="2" y="46" width="18" height="8" rx="2" fill="#1b1b1f"/>`,
+  m2slot: `<rect x="4" y="24" width="10" height="16" rx="2" fill="#1b1b1f"/><rect x="14" y="28" width="38" height="8" fill="#1f7a55" stroke="#2f9b70" stroke-dasharray="3 3"/><circle cx="56" cy="32" r="5" fill="${L}"/><circle cx="56" cy="32" r="2" fill="${M}"/>`,
+  sataport: [[8, 16], [36, 16], [8, 38], [36, 38]].map(([x, y]) => `<rect x="${x}" y="${y}" width="22" height="12" rx="1" fill="#2b2b33"/><path d="M${x + 3} ${y + 3}h14v3h-11v3h-3z" fill="#c9c9cf"/>`).join(""),
+  board: boardSz(3), atx: boardSz(3), matx: boardSz(3), itx: boardSz(3),
+  psu: `<rect x="6" y="12" width="52" height="40" rx="3" fill="${M}"/><circle cx="24" cy="32" r="13" fill="${D}"/>${[5, 9].map(r => `<circle cx="24" cy="32" r="${r}" fill="none" stroke="${M}" stroke-width="1.5"/>`).join("")}<rect x="44" y="20" width="8" height="10" rx="1" fill="${D}"/><path d="M44 38h8M44 42h8M44 46h8" stroke="${D}" stroke-width="2"/>`,
   vacuum: `<path d="M22 50V22a10 10 0 0 1 20 0v28z" fill="${S}" opacity=".5" stroke="${M}" stroke-width="2"/><path d="M27 44V26M37 44V26M27 30h10" stroke="${O}" stroke-width="2.5"/><circle cx="32" cy="34" r="6" fill="${Y}" opacity=".5"/><rect x="20" y="50" width="24" height="6" rx="1" fill="${D}"/>${[24, 30, 36, 40].map(x => `<path d="M${x} 56v6" stroke="${M}" stroke-width="2"/>`).join("")}`,
   transistor: `<path d="M20 34a12 12 0 0 1 24 0v6H20z" fill="${D}"/><path d="M24 40v18M32 40v18M40 40v18" stroke="${M}" stroke-width="3"/>`,
   icchip: `<rect x="12" y="18" width="40" height="28" rx="2" fill="${D}"/><circle cx="17" cy="23" r="2" fill="${M}"/>${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${15 + i * 6.4}" y="12" width="3" height="6" fill="${L}"/><rect x="${15 + i * 6.4}" y="46" width="3" height="6" fill="${L}"/>`).join("")}`,
@@ -101,9 +106,9 @@ const RULES = [
   [/^Power supply/, "psu"], [/^Graphics card \(GPU\)/, "gpu"],
   [/^Vacuum tubes/, "vacuum"], [/^Transistors/, "transistor"], [/^Integrated circuits/, "icchip"], [/^Microprocessors/, "micro"],
   [/^ATX$|^Only ATX/, "atx"], [/^Micro-ATX/, "matx"], [/^Mini-ITX|^Only Mini-ITX/, "itx"], [/^All three|^All of them|They all fit/, "check"], [/^None of them/, "cross"],
-  [/^CPU socket/, "cpu"], [/^RAM slots/, "ram"], [/^PCIe x16/, "gpu"], [/^M\.2 slot/, "nvme"], [/^SATA ports/, "photo:cable_sata"], [/^24-pin/, "power24"], [/^Back panel/, "shield"],
+  [/^CPU socket/, "sock"], [/^RAM slots/, "ramslot"], [/^PCIe x16/, "pcieslot"], [/^M\.2 slot/, "m2slot"], [/^SATA ports/, "sataport"], [/^24-pin/, "power24"], [/^Back panel/, "shield"],
   [/^Screw the standoffs/, "standoff"], [/^Place the motherboard/, "boardplace"], [/^Screw the motherboard/, "screw"], [/^Plug in the 24-pin/, "power24"],
-  [/keep the motherboard from touching/, "standoff"], [/make the computer faster|faster/, "rocket"], [/internet/, "wifi"], [/cool/, "fan"],
+  [/keep the motherboard from touching/, "standoff"], [/make the computer faster|faster/, "bolt"], [/internet/, "wifi"], [/cool/, "fan"],
   [/connects all the parts/, "board"], [/keeps all your files|[Ss]torage for your saved|stores more files/, "folder"], [/pictures on the screen|size of the monitor/, "monitor"], [/speed of the fans/, "fan"],
   [/game you are playing|gamer/i, "gamepad"], [/browser tabs/, "browser"], [/song playing/, "music"], [/essay you are typing/, "typing"], [/^Photos you saved/, "photo"],
   [/^Apps installed/, "apps"], [/finished essay|writing essays/, "doc"], [/^Movies you downloaded|video editor|4K movies/, "film"],
@@ -114,14 +119,13 @@ const RULES = [
   [/fits in the RAM slot/, "ram"], [/fits in the M\.2 slot/, "nvme"], [/^Yes, it fits/, "check"], [/^No, it does not fit/, "cross"],
   [/drive is almost full/, "gaugefull"], [/apps start by themselves/, "apps"], [/old, slow HDD/, "hdd"], [/sticker/, "sticker"],
   [/Delete or move/, "trash"], [/Buy a new laptop/, "laptop"], [/Buy more RAM/, "ram"], [/Buy a graphics card/, "gpu"],
-  [/black port \(USB 2\.0\)/, "snail"], [/blue port \(USB 3\.0\)/, "rocket"],
   [/main brain/, "brain"], [/thousands of small math|thousands of small calc/, "gpuchip"], [/AI chip in phones/, "smartphone"], [/Google's AI chip/, "server"],
   [/^Integrated graphics/, "cpu"], [/^Dedicated graphics/, "gpu"], [/^A power supply/, "psu"], [/^An NVMe SSD/, "nvme"],
   [/^Memory on the graphics card/, "gpu"], [/^No\. Laptops/, "laptop"], [/USB port/, "usbaplug"],
   [/3D animator|3D models|3D games/, "cube"], [/only writes emails/, "mail"], [/watches videos/, "play"], [/spreadsheets/, "table"],
   [/^Buy G1 and plug/, "gpu"], [/^Buy G1 and keep/, "board"], [/^Buy R6/, "photo:ram_ddr5_kit"], [/^Buy S7/, "photo:nvme_ssd"],
   [/^Input/, "keyboard"], [/^Output/, "monitor"], [/^Needs a strong/, "gpu"], [/^Integrated graphics is enough/, "cpu"], [/^RAM \(used/, "ram"], [/^Storage \(saved/, "ssd"],
-  [/^SATA port \+/, "photo:cable_sata"]
+  [/^SATA port \+/, "sataport"]
 ];
 function iconFor(text) {
   for (const [re, k] of RULES) { const m = String(text).match(re); if (m) return typeof k === "function" ? k(m) : k; }

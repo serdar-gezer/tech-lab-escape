@@ -50,17 +50,17 @@ function r1InOut(R) {
 }
 function r1Parts(R) {
   const P = [
-    ["CPU", "the brain of the computer; it follows the instructions of programs"],
-    ["RAM", "short-term memory for the programs that are open right now"],
-    ["Storage (SSD or HDD)", "keeps your files and apps, even when the computer is off"],
-    ["Motherboard", "the big board that connects all the parts together"],
-    ["Power supply (PSU)", "turns power from the wall into power the parts can use"],
-    ["Graphics card (GPU)", "makes the pictures you see on the screen"]];
+    ["CPU", "I am the brain of the computer. I follow the instructions of programs.", "is the brain of the computer. It follows the instructions of programs"],
+    ["RAM", "I am short-term memory. I hold the programs that are open right now.", "is short-term memory for the programs that are open right now"],
+    ["Storage (SSD or HDD)", "I keep your files and apps, even when the computer is off.", "keeps your files and apps, even when the computer is off"],
+    ["Motherboard", "I am the big board that connects all the parts together.", "is the big board that connects all the parts together"],
+    ["Power supply (PSU)", "I turn power from the wall into power the parts can use.", "turns power from the wall into power the parts can use"],
+    ["Graphics card (GPU)", "I make the pictures you see on the screen.", "makes the pictures you see on the screen"]];
   const pick = R.shuffle(P.map((t, i) => i)).slice(0, 4), a = pick[0];
-  return { kind: "mc", story: `The lab robot shows a card: "I am ${P[a][1]}."`,
+  return { kind: "mc", story: `The lab robot shows a card: "${P[a][1]}"`,
     q: "Which computer part is the robot talking about?", opts: pick.map(i => P[i][0]), ans: 0,
     hint: "Think about the job of each part. Brain? Short-term memory? Keeps files? Connects everything? Power? Pictures?",
-    why: `The ${P[a][0]} is ${P[a][1]}.` };
+    why: `The ${P[a][0]} ${P[a][2]}.` };
 }
 function r1Cable(R) {
   const C = [["cable_hdmi", "HDMI cable"], ["cable_displayport", "DisplayPort cable"], ["cable_ethernet", "Ethernet cable"], ["cable_sata", "SATA data cable"]];
@@ -136,7 +136,7 @@ function r1bCopy(R) {
 function r1bBoth(R) {
   const D = R.pick([["a touchscreen", "you touch it (input) and it shows pictures (output)"], ["a headset with a microphone", "the microphone takes in your voice (input) and the speakers play sound (output)"],
     ["a printer that can also scan", "it scans paper into the computer (input) and prints from it (output)"]]);
-  return { kind: "mc", story: "A tricky one!", q: `Is ${D[0]} an input device, an output device, or both?`,
+  return { kind: "mc", noPics: true, story: "A tricky one!", q: `Is ${D[0]} an input device, an output device, or both?`,
     opts: ["Both input and output", "Only input", "Only output", "Neither"], ans: 0,
     hint: "Does it take something IN? Does it also show or play something OUT?", why: `Both: ${D[1]}.` };
 }
@@ -182,7 +182,7 @@ function r2Case(R) {
     why: "The form factor of the motherboard must be one the case supports. Big cases take smaller boards too, small cases cannot take big boards." };
 }
 function r2Standoff(R) {
-  return { kind: "mc", story: `${R.pick(KIDS)} finds small brass screws called standoffs in the case box.`,
+  return { kind: "mc", noPics: true, story: `${R.pick(KIDS)} finds small brass screws called standoffs in the case box.`,
     q: "Why do we put standoffs between the motherboard and the metal case?",
     opts: ["They keep the motherboard from touching the metal case", "They make the computer faster", "They connect the computer to the internet", "They cool down the CPU"], ans: 0,
     hint: "The bottom of the motherboard has metal connections. What happens if they touch the metal case?",
@@ -196,13 +196,13 @@ function r2Install(R) {
     why: "Standoffs first, then place the board, then screw it down, then plug in power." };
 }
 function r2Job(R) {
-  return { kind: "mc", story: "The lab door asks a question.", q: "What is the main job of the motherboard?",
+  return { kind: "mc", noPics: true, story: "The lab door asks a question.", q: "What is the main job of the motherboard?",
     opts: ["It connects all the parts so they can talk to each other and get power", "It keeps all your files", "It makes the pictures on the screen", "It cools the computer"], ans: 0,
     hint: "Everything plugs into the motherboard. Why?", why: "The motherboard connects the CPU, RAM, storage, graphics card and ports, and carries power and data between them." };
 }
 function r2bSlots(R) {
   const slots = R.pick([2, 4]), full = R.int(1, slots - 1), each = R.pick([4, 8]), k = R.pick(KIDS);
-  return { kind: "num", story: `${k}'s motherboard has ${slots} RAM slots. ${full} of them have a ${each} GB stick in them. ${k} adds ${slots - full} more ${each} GB stick${slots - full > 1 ? "s" : ""} in the empty slot${slots - full > 1 ? "s" : ""}.`,
+  return { kind: "num", story: `${k}'s motherboard has ${slots} RAM slots. ${full === 1 ? `1 of them has a ${each} GB stick` : `${full} of them have a ${each} GB stick each`}. ${k} adds ${slots - full} more ${each} GB stick${slots - full > 1 ? "s" : ""} in the empty slot${slots - full > 1 ? "s" : ""}.`,
     q: "How much RAM will the computer have in total?", unit: "GB", ans: slots * each,
     steps: ["How many sticks are there after adding?", `Multiply by ${each} GB.`],
     hint: "Count all the sticks at the end, then multiply by the size of one stick.", why: `${slots} sticks x ${each} GB = ${slots * each} GB.` };
@@ -318,7 +318,7 @@ function r4Speed(R) {
 }
 function r4Moving(R) {
   const v = R.int(0, 1);
-  return { kind: "mc", story: "The storage room door asks a question.",
+  return { kind: "mc", noPics: true, story: "The storage room door asks a question.",
     q: v ? "Which drive has a spinning disk and a moving arm inside?" : "Which drive is easiest to damage if a running laptop is dropped?",
     opts: ["Hard disk drive (HDD)", "SATA SSD", "NVMe SSD", "They are all the same"], ans: 0,
     hint: "SSDs have no moving parts. Which drive DOES have moving parts?",
@@ -362,7 +362,8 @@ function r4Missing(R) {
 }
 function r4Price(R) {
   const d = R.pick(["S1", "S2", "S3", "S4"]);
-  return { kind: "num", story: `${R.pick(ADULTS)} is buying the ${CAT[d].split(",")[0].slice(4)} (${d}) and a SATA data cable (C6).`,
+  const nm = { S1: "2 TB hard disk drive", S2: "4 TB hard disk drive", S3: "1 TB SATA SSD", S4: "2 TB SATA SSD" }[d];
+  return { kind: "num", story: `${R.pick(ADULTS)} is buying a ${nm} (${d}) and a SATA data cable (C6).`,
     q: "Use the catalog. What is the total price?", unit: "$", pre: true, ans: PRICE[d] + 5,
     hint: `Find the price of ${d} and C6 in the catalog and add them.`, why: `${d} = $${PRICE[d]}, C6 = $5. Total = $${PRICE[d] + 5}.` };
 }
@@ -395,14 +396,14 @@ function r5Chips(R) {
 }
 function r5Type(R) {
   const v = R.int(0, 1);
-  return { kind: "mc", story: "The graphics lab door asks a question.",
+  return { kind: "mc", noPics: true, story: "The graphics lab door asks a question.",
     q: v ? "What do we call graphics that are built into the CPU?" : "What do we call a separate graphics card that has its own memory (VRAM)?",
     opts: v ? ["Integrated graphics", "Dedicated graphics", "A power supply", "An NVMe SSD"] : ["Dedicated graphics", "Integrated graphics", "A power supply", "An NVMe SSD"], ans: 0,
     hint: "Integrated = built in, part of something else. Dedicated = its own separate part.",
     why: "Integrated graphics are built into the CPU and are weaker. A dedicated graphics card is separate, with its own VRAM, and is much stronger." };
 }
 function r5Vram(R) {
-  return { kind: "mc", story: "A graphics card box says: 12 GB VRAM.", q: "What is VRAM?",
+  return { kind: "mc", noPics: true, story: "A graphics card box says: 12 GB VRAM.", q: "What is VRAM?",
     opts: ["Memory on the graphics card for pictures and textures", "Storage for your saved files", "The speed of the fans", "The size of the monitor"], ans: 0,
     hint: "V = video. RAM = memory.", why: "VRAM is video memory on the graphics card. It holds the pictures and textures the GPU is working on." };
 }
@@ -441,7 +442,7 @@ function r5Budget(R) {
     why: `G1 = $300 (8 GB), G2 = $480 (12 GB), G3 = $750 (16 GB). With $${b[0]}, the best is G${b[1] + 1}.` };
 }
 function r5Parallel(R) {
-  return { kind: "mc", story: "The last door before the final lock.", q: "Why is a GPU so good for games?",
+  return { kind: "mc", noPics: true, story: "The last door before the final lock.", q: "Why is a GPU so good for games?",
     opts: ["It can do thousands of small calculations at the same time", "It stores more files than an SSD", "It connects to the internet faster", "It makes the keyboard faster"], ans: 0,
     hint: "A game picture has millions of pixels. Each needs math. How does the GPU handle that?",
     why: "A GPU has thousands of small cores, so it can work on many pixels at the same time." };

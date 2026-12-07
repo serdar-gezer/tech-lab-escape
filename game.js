@@ -213,10 +213,10 @@ function showPuzzle(i) {
   const isBonus = i >= N;
   const label = isBonus ? `Bonus puzzle ${i - N + 1} of ${Codes.BONUS}` : `Puzzle ${i + 1} of ${N}`;
   ans = p.kind === "sort" || p.kind === "match" ? {} : p.kind === "multi" ? new Set() : p.kind === "order" ? [] : null;
-  const ico = t => Ic.iconHTML(Ic.iconFor(t));
+  const ico = t => (p.noPics || p.img) ? "" : Ic.iconHTML(Ic.iconFor(t));
   let body = "";
   if (p.kind === "mc" && p.imgOpts) body = `<div class="opts imgopts">${p.order.map(k => `<button class="opt" data-k="${k}"><img src="img/${p.opts[k]}.jpg" alt="Photo ${k + 1}"></button>`).join("")}</div>`;
-  else if (p.kind === "mc") body = `<div class="opts tiles">${p.order.map(k => `<button class="opt tile" data-k="${k}">${ico(p.opts[k])}<span>${esc(p.opts[k])}</span></button>`).join("")}</div>`;
+  else if (p.kind === "mc") body = `<div class="opts ${(p.noPics || p.img) ? "" : "tiles"}">${p.order.map(k => `<button class="opt tile" data-k="${k}">${ico(p.opts[k])}<span>${esc(p.opts[k])}</span></button>`).join("")}</div>`;
   else if (p.kind === "multi") body = `<div class="opts">${p.order.map(k => `<label class="opt chk"><input type="checkbox" data-k="${k}">${ico(p.opts[k][0])}<span>${esc(p.opts[k][0])}</span></label>`).join("")}</div>`;
   else if (p.kind === "num") body = `${p.steps ? `<ol class="steps">${p.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}<div class="numrow">${p.pre ? `<span>$</span>` : ""}<label for="numIn" class="hidden">Answer</label><input id="numIn" inputmode="decimal" autocomplete="off" placeholder="?">${p.unit && !p.pre ? `<span>${esc(p.unit)}</span>` : ""}</div>`;
   else if (p.kind === "sort") body = `<div class="legend">${p.buckets.map(b => `<b>${esc(b.split(" (")[0])}</b>${b.includes("(") ? " (" + esc(b.split(" (")[1]) : ""}`).join(" · ")}</div>
@@ -230,6 +230,7 @@ function showPuzzle(i) {
     <div class="q">${esc(p.q)}</div>${body}<div id="fb"></div>
     <div class="foot"><button class="btn" id="check">Check</button>${isBonus ? `<button class="btn ghost" id="skip">Skip bonus</button>` : ""}<span class="note" id="wait" style="color:var(--mute)"></span></div></div>`;
   wireHeader(); wirePuzzle(p);
+  if (p.img || p.imgOpts) { const cb = $("#catBtn2"); cb.disabled = true; cb.title = "The catalog is closed for this puzzle. Use what you know!"; cb.textContent = "Catalog closed"; }
   if ($("#skip")) $("#skip").onclick = finishRoom;
   if (st.tries[i]) showHint(p, true);
 }
@@ -246,8 +247,8 @@ function wirePuzzle(p) {
   if (p.kind === "match") pc.querySelectorAll("select").forEach(s => s.onchange = () => { ans[+s.dataset.k] = s.value === "" ? undefined : +s.value; s.closest(".row").classList.remove("bad"); });
   if (p.kind === "order") {
     const draw = () => {
-      $("#picked").innerHTML = ans.map(k => `<button data-k="${k}">${Ic.iconHTML(Ic.iconFor(p.items[k]), "ic sm")}<span>${esc(p.items[k])}</span></button>`).join("") || `<span class="note" style="color:var(--mute)">Your order shows here.</span>`;
-      $("#pool").innerHTML = p.pool.filter(k => !ans.includes(k)).map(k => `<button data-k="${k}">${Ic.iconHTML(Ic.iconFor(p.items[k]), "ic sm")}<span>${esc(p.items[k])}</span></button>`).join("");
+      $("#picked").innerHTML = ans.map(k => `<button data-k="${k}">${(p.noPics || p.img) ? "" : Ic.iconHTML(Ic.iconFor(p.items[k]), "ic sm")}<span>${esc(p.items[k])}</span></button>`).join("") || `<span class="note" style="color:var(--mute)">Your order shows here.</span>`;
+      $("#pool").innerHTML = p.pool.filter(k => !ans.includes(k)).map(k => `<button data-k="${k}">${(p.noPics || p.img) ? "" : Ic.iconHTML(Ic.iconFor(p.items[k]), "ic sm")}<span>${esc(p.items[k])}</span></button>`).join("");
       $("#picked").querySelectorAll("button").forEach(b => b.onclick = () => { ans = ans.filter(x => x !== +b.dataset.k); draw(); });
       $("#pool").querySelectorAll("button").forEach(b => b.onclick = () => { ans.push(+b.dataset.k); draw(); });
     };
