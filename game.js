@@ -1,7 +1,6 @@
 {
 const { ROOMS, CATALOG, NAMES } = Puzzles;
 const Ic = Icons;
-document.body.insertAdjacentHTML("afterbegin", Ic.DEFS);
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const N = Codes.ROOM_SIZE;
@@ -45,53 +44,30 @@ const isOpen = r => r === 1 || (S.rooms[r - 1] && S.rooms[r - 1].done);
 window.claude?.hot?.snapshot?.(() => S || {});
 
 /* ---------- pictures ---------- */
-function boardSVG() {
-  const holes = (x, y, cols, rows, dx, dy, r) => { let o = ""; for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) o += `<circle cx="${x + i * dx}" cy="${y + j * dy}" r="${r}"/>`; return o; };
-  const ramSlot = x => `<rect x="${x}" y="36" width="11" height="170" rx="2" fill="#1b1b1f"/><rect x="${x + 3}" y="40" width="5" height="162" fill="#3a3a44"/><rect x="${x - 1}" y="30" width="13" height="10" rx="2" fill="#e8e8e8"/><rect x="${x - 1}" y="202" width="13" height="10" rx="2" fill="#e8e8e8"/>`;
-  const sataPort = (x, y) => `<path d="M${x} ${y}h26v14h-26z" fill="#2b2b33"/><path d="M${x + 4} ${y + 4}h16v3h-12v3h-4z" fill="#c9c9cf"/>`;
-  return `<svg viewBox="0 0 420 430" role="img" aria-label="A motherboard seen from above">
-  <defs><pattern id="tr" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M0 14h10l6-6h12M14 28v-8l6-6" stroke="#1d7a58" stroke-width="1.4" fill="none"/></pattern></defs>
-  <rect x="4" y="4" width="412" height="422" rx="10" fill="#14573f" stroke="#0a3326" stroke-width="3"/>
-  <rect x="4" y="4" width="412" height="422" rx="10" fill="url(#tr)" opacity=".7"/>
-  ${holes(18, 18, 2, 2, 384, 394, 5).replace(/<circle/g, '<circle fill="#c9a24a"')}
-  <g data-part="io" data-name="the back panel ports"><rect x="12" y="34" width="44" height="190" rx="4" fill="#8d959c"/><rect x="18" y="44" width="32" height="26" rx="3" fill="#3d4349"/><rect x="18" y="80" width="32" height="40" rx="3" fill="#3d4349"/><rect x="18" y="130" width="32" height="30" rx="3" fill="#3d4349"/><circle cx="26" cy="186" r="6" fill="#7bc142"/><circle cx="42" cy="186" r="6" fill="#e57ba7"/><circle cx="34" cy="206" r="6" fill="#4a90d9"/></g>
-  <g data-part="cpu" data-name="the CPU socket"><rect x="128" y="46" width="110" height="110" rx="6" fill="#c7c9cc"/><rect x="138" y="56" width="90" height="90" rx="3" fill="#3a3c40"/><g fill="#c9a24a">${holes(146, 64, 10, 10, 8.4, 8.4, 1.5)}</g><path d="M128 52l-8 -8h12z" fill="#c9a24a"/></g>
-  <g data-part="ram" data-name="the RAM slots">${[262, 280, 298, 316].map(ramSlot).join("")}</g>
-  <g data-part="power24" data-name="the 24-pin power connector"><rect x="356" y="48" width="30" height="132" rx="3" fill="#f2f2f2"/><g fill="#1b1b1f">${holes(366, 56, 2, 12, 10, 10.4, 3.2)}</g></g>
-  <g data-part="m2" data-name="the M.2 slot"><rect x="112" y="214" width="12" height="20" rx="2" fill="#1b1b1f"/><rect x="124" y="219" width="150" height="10" rx="2" fill="#2d6b52" stroke="#3d8f6e"/><circle cx="282" cy="224" r="6" fill="#c9c9cf"/><circle cx="282" cy="224" r="2.5" fill="#555"/></g>
-  <g data-part="pcie" data-name="the PCIe x16 slot (for a graphics card)"><rect x="70" y="262" width="250" height="16" rx="3" fill="#1b1b1f"/><rect x="74" y="266" width="242" height="8" fill="#3a3a44"/><rect x="314" y="258" width="16" height="24" rx="3" fill="#e8e8e8"/></g>
-  <g data-part="pcie1" data-name="a small PCIe x1 slot"><rect x="70" y="314" width="56" height="14" rx="3" fill="#1b1b1f"/><rect x="74" y="318" width="48" height="6" fill="#3a3a44"/></g>
-  <g data-part="chipset" data-name="the chipset (under a metal heatsink)"><rect x="232" y="318" width="74" height="62" rx="6" fill="#59626b"/>${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${238 + i * 11}" y="324" width="6" height="50" rx="2" fill="#7c8791"/>`).join("")}</g>
-  <g data-part="sata" data-name="the SATA ports">${sataPort(348, 300)}${sataPort(380, 300)}${sataPort(348, 324)}${sataPort(380, 324)}</g>
-  <g data-part="fan" data-name="a fan header (for a case fan)"><rect x="150" y="16" width="26" height="10" rx="2" fill="#f2f2f2"/></g>
-  </svg>`;
-}
-function backSVG() {
-  const usbA = (x, y, blue) => `<rect x="${x}" y="${y}" width="34" height="14" rx="2" fill="#d9dde0" stroke="#7d868d"/><rect x="${x + 4}" y="${y + 3}" width="26" height="5" fill="${blue ? "#2f6fdb" : "#202326"}"/>`;
-  const dp = (x, y) => `<path d="M${x} ${y}h30v12l-5 5h-25z" fill="#d9dde0" stroke="#7d868d"/><rect x="${x + 4}" y="${y + 4}" width="21" height="6" fill="#202326"/>`;
-  const hdmi = (x, y) => `<path d="M${x} ${y}h34v9l-5 6h-24l-5 -6z" fill="#d9dde0" stroke="#7d868d"/><rect x="${x + 5}" y="${y + 4}" width="24" height="5" fill="#202326"/>`;
-  return `<svg viewBox="0 0 420 400" role="img" aria-label="The back of a desktop computer">
-  <rect x="10" y="6" width="400" height="388" rx="12" fill="#2a2f34" stroke="#15181b" stroke-width="3"/>
-  <g data-part="psu" data-name="the power supply (the power cable goes here)"><rect x="24" y="18" width="372" height="74" rx="6" fill="#3b4147"/><circle cx="330" cy="55" r="30" fill="#24282c"/>${[10, 18, 26].map(r => `<circle cx="330" cy="55" r="${r}" fill="none" stroke="#596068" stroke-width="2"/>`).join("")}<rect x="50" y="38" width="44" height="34" rx="4" fill="#15181b"/><rect x="60" y="46" width="6" height="16" fill="#8d959c"/><rect x="72" y="46" width="6" height="16" fill="#8d959c"/><rect x="66" y="40" width="6" height="8" fill="#8d959c"/></g>
-  <rect x="34" y="106" width="150" height="206" rx="4" fill="#5c646b"/>
-  <g data-part="usbc" data-name="the USB-C port"><rect x="48" y="120" width="30" height="11" rx="5.5" fill="#202326" stroke="#9aa3aa"/></g>
-  <g data-part="mbhdmi" data-name="the HDMI port on the motherboard"><g>${hdmi(100, 118)}</g></g>
-  <g data-part="usb2" data-name="black USB 2.0 ports (slower)">${usbA(46, 146, 0)}${usbA(100, 146, 0)}</g>
-  <g data-part="usb3" data-name="blue USB 3.0 ports (faster)">${usbA(46, 172, 1)}${usbA(100, 172, 1)}</g>
-  <g data-part="eth" data-name="the Ethernet port"><rect x="48" y="200" width="32" height="28" rx="2" fill="#d9dde0" stroke="#7d868d"/><path d="M53 205h22v14h-6v5h-10v-5h-6z" fill="#202326"/></g>
-  <g data-part="audio" data-name="the audio jacks">${[["#7bc142", 60], ["#e57ba7", 96], ["#4a90d9", 132]].map(([c, x]) => `<circle cx="${x}" cy="270" r="11" fill="${c}"/><circle cx="${x}" cy="270" r="4" fill="#15181b"/>`).join("")}</g>
-  <g data-part="fan" data-name="the case fan">${`<circle cx="300" cy="200" r="70" fill="#202326"/>` + [20, 36, 52, 66].map(r => `<circle cx="300" cy="200" r="${r}" fill="none" stroke="#4a5158" stroke-width="3"/>`).join("") + `<path d="M230 200h140M300 130v140" stroke="#4a5158" stroke-width="3"/>`}</g>
-  <g data-part="gpu" data-name="the graphics card ports"><rect x="34" y="326" width="350" height="40" rx="4" fill="#9aa3aa"/><rect x="40" y="332" width="12" height="28" rx="3" fill="#6b747b"/>${dp(70, 337)}${dp(116, 337)}${dp(162, 337)}${hdmi(210, 338)}<path d="M258 334h118v24h-118z" fill="#7d868d"/>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<rect x="${264 + i * 11}" y="338" width="6" height="16" rx="2" fill="#5c646b"/>`).join("")}</g>
-  </svg>`;
+/* Real photos with invisible click areas (coordinates are in image pixels). */
+const SPOT = {
+  board: { src: "img/p/board_spot.jpg", w: 890, h: 1110, label: "A real motherboard seen from above", parts: [
+    ["cpu", "the CPU socket", [[395, 235, 200, 260]]], ["ram", "the RAM slots", [[655, 90, 150, 515]]],
+    ["power24", "the 24-pin power connector", [[830, 325, 52, 190]]], ["m2", "the M.2 slot", [[285, 548, 305, 92]]],
+    ["pcie", "a PCIe x16 slot (for a graphics card)", [[188, 665, 315, 40], [188, 873, 315, 46], [188, 1015, 315, 40]]],
+    ["pcie1", "a small PCIe x1 slot", [[188, 605, 95, 34], [188, 810, 95, 34], [188, 950, 95, 34]]],
+    ["sata", "the SATA ports", [[835, 665, 55, 245]]], ["io", "the cover over the back panel ports", [[0, 0, 240, 600]]],
+    ["cpu8", "the 8-pin CPU power connector", [[195, 62, 62, 42]]], ["battery", "the small battery (it keeps the clock running)", [[305, 735, 85, 75]]]] },
+  back: { src: "img/p/back_spot.jpg", w: 900, h: 1240, label: "The back of a real desktop computer", parts: [
+    ["ps2", "the old PS/2 ports (for very old keyboards and mice)", [[95, 57, 130, 53]]], ["mbhdmi", "the HDMI port on the motherboard", [[92, 126, 40, 69]]],
+    ["dvi", "the DVI port on the motherboard (an old video port)", [[95, 214, 46, 164]]], ["usb2", "black USB 2.0 ports (slower)", [[95, 393, 76, 65]]],
+    ["eth", "the Ethernet port", [[175, 393, 57, 65]]], ["usb3", "blue USB 3.0 ports (faster)", [[95, 473, 76, 141]]],
+    ["audio", "the audio jacks", [[103, 625, 153, 53]]], ["gpu", "the graphics card ports", [[107, 713, 465, 53]]],
+    ["fan", "the case fan", [[358, 0, 500, 496]]], ["slots", "empty slot covers (no card here)", [[95, 869, 469, 351]]]] }
+};
+function spotPhoto(kind) {
+  const s = SPOT[kind];
+  return `<svg class="photo" viewBox="0 0 ${s.w} ${s.h}" role="img" aria-label="${s.label}"><image href="${s.src}" x="0" y="0" width="${s.w}" height="${s.h}"/>
+  ${s.parts.map(([id, name, rs]) => `<g data-part="${id}" data-name="${name}">${rs.map(([x, y, w, h]) => `<rect class="hs" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>`).join("")}</g>`).join("")}</svg>`;
 }
 
 /* ---------- map ---------- */
-const ICONS = [
-  `<path d="M4 17h14" stroke="currentColor" stroke-width="4"/><rect x="18" y="9" width="16" height="16" rx="2" fill="currentColor"/><rect x="34" y="12" width="8" height="10" fill="currentColor" opacity=".6"/><path d="M42 14h4M42 20h4" stroke="currentColor" stroke-width="2"/>`,
-  `<rect x="6" y="3" width="42" height="28" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="14" y="9" width="12" height="12" fill="currentColor"/><path d="M32 8v16M36 8v16M40 8v16" stroke="currentColor" stroke-width="2"/>`,
-  `<rect x="3" y="9" width="48" height="14" rx="2" fill="currentColor"/><path d="M8 23v6M14 23v6M20 23v6M30 23v6M36 23v6M42 23v6" stroke="currentColor" stroke-width="2"/><rect x="9" y="12" width="8" height="8" fill="#16241f"/><rect x="23" y="12" width="8" height="8" fill="#16241f"/><rect x="37" y="12" width="8" height="8" fill="#16241f"/>`,
-  `<rect x="8" y="3" width="38" height="28" rx="4" fill="currentColor"/><circle cx="24" cy="17" r="9" fill="#16241f"/><circle cx="24" cy="17" r="3" fill="currentColor"/><path d="M30 25l10-10" stroke="#16241f" stroke-width="3"/>`,
-  `<rect x="2" y="7" width="46" height="20" rx="3" fill="currentColor"/><circle cx="16" cy="17" r="7" fill="#16241f"/><circle cx="34" cy="17" r="7" fill="#16241f"/><path d="M48 9h4v16h-4" stroke="currentColor" stroke-width="2" fill="none"/>`];
+const CHIP_PHOTO = ["cable_usbc_a", "motherboard", "ram_ddr4_kit", "hdd", "gpu_3fan"];
 
 function mapHTML(preview) {
   const chips = ROOMS.map((rm, k) => {
@@ -103,7 +79,7 @@ function mapHTML(preview) {
     else if (open) status = st && st.i ? `In progress: puzzle ${Math.min(st.i + 1, N)} of ${N}` : "Open: start here";
     else status = `Needs Room ${r - 1} exit code`;
     return `<button class="chip ${cls}" style="--c:${rm.color}" data-room="${r}" ${preview ? 'tabindex="-1"' : ""}>
-      <svg class="ico" viewBox="0 0 54 34" style="color:${rm.color}" aria-hidden="true">${ICONS[k]}</svg><span class="num">ROOM ${r}</span><b>${esc(rm.name)}</b><small>${esc(rm.topic)}</small><span class="st">${status}</span></button>`;
+      ${Ic.iconHTML(Ic.has(CHIP_PHOTO[k]) ? CHIP_PHOTO[k] : "gpu_2fan", "ico")}<span class="num">ROOM ${r}</span><b>${esc(rm.name)}</b><small>${esc(rm.topic)}</small><span class="st">${status}</span></button>`;
   }).join("");
   return `<svg class="traces" id="traces"></svg><div class="chips">${chips}</div>`;
 }
@@ -135,7 +111,7 @@ function showMap() {
     <div class="rules"><div><b>One room a day</b>Monday Room 1, Tuesday Room 2, and so on. Friday is Room 5.</div>
     <div><b>Green lights = points</b>Every puzzle right on the first try lights a green light. Read carefully before you press Check.</div>
     <div><b>Exit codes go in CodeHS</b>At the end of each room you get an exit code. Type it in CodeHS. It also opens the next room.</div></div>
-    <details><summary>Photo credits</summary><p>Photos from Wikimedia Commons, resized. ${CREDITS.map(c => `${esc(c[0])}: ${esc(c[1])}, ${esc(c[2])}`).join(" · ")}</p></details>`;
+    <details><summary>Photo credits</summary><p>Photos from Wikimedia Commons and Flickr (found with Openverse), resized. ${CREDITS.map(c => `${esc(c[0])}: ${esc(c[1])}, ${esc(c[2])}`).join(" · ")} · ${(Photos.credits || []).map(c => `<a href="${esc(c[4])}">${esc(c[1])}</a>: ${esc(c[2])}, ${esc(c[3])}`).join(" · ")}</p></details>`;
   const m = $("#theMap"); tro.observe(m); requestAnimationFrame(() => drawTraces(m));
   m.querySelectorAll(".chip").forEach(b => b.onclick = () => {
     const r = +b.dataset.room;
@@ -213,17 +189,19 @@ function showPuzzle(i) {
   const isBonus = i >= N;
   const label = isBonus ? `Bonus puzzle ${i - N + 1} of ${Codes.BONUS}` : `Puzzle ${i + 1} of ${N}`;
   ans = p.kind === "sort" || p.kind === "match" ? {} : p.kind === "multi" ? new Set() : p.kind === "order" ? [] : null;
-  const ico = t => (p.noPics || p.img) ? "" : Ic.iconHTML(Ic.iconFor(t));
+  const texts = p.kind === "mc" ? (p.imgOpts ? [] : p.opts) : p.kind === "multi" ? p.opts.map(o => o[0]) : p.kind === "sort" ? p.items.map(x => x[0]) : p.kind === "order" ? p.items : p.kind === "match" ? p.pairs.map(x => x[0]) : [];
+  p.pics = !p.noPics && !p.img && texts.length > 0 && texts.every(t => Ic.iconFor(t));
+  const ico = t => p.pics ? Ic.iconHTML(Ic.iconFor(t)) : "";
   let body = "";
-  if (p.kind === "mc" && p.imgOpts) body = `<div class="opts imgopts">${p.order.map(k => `<button class="opt" data-k="${k}"><img src="img/${p.opts[k]}.jpg" alt="Photo ${k + 1}"></button>`).join("")}</div>`;
-  else if (p.kind === "mc") body = `<div class="opts ${(p.noPics || p.img) ? "" : "tiles"}">${p.order.map(k => `<button class="opt tile" data-k="${k}">${ico(p.opts[k])}<span>${esc(p.opts[k])}</span></button>`).join("")}</div>`;
+  if (p.kind === "mc" && p.imgOpts) body = `<div class="opts imgopts">${p.order.map(k => `<button class="opt" data-k="${k}"><img src="img/${Ic.FILE[p.opts[k]]}.jpg" alt="Photo ${k + 1}"></button>`).join("")}</div>`;
+  else if (p.kind === "mc") body = `<div class="opts ${p.pics ? "tiles" : ""}">${p.order.map(k => `<button class="opt tile" data-k="${k}">${ico(p.opts[k])}<span>${esc(p.opts[k])}</span></button>`).join("")}</div>`;
   else if (p.kind === "multi") body = `<div class="opts">${p.order.map(k => `<label class="opt chk"><input type="checkbox" data-k="${k}">${ico(p.opts[k][0])}<span>${esc(p.opts[k][0])}</span></label>`).join("")}</div>`;
   else if (p.kind === "num") body = `${p.steps ? `<ol class="steps">${p.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}<div class="numrow">${p.pre ? `<span>$</span>` : ""}<label for="numIn" class="hidden">Answer</label><input id="numIn" inputmode="decimal" autocomplete="off" placeholder="?">${p.unit && !p.pre ? `<span>${esc(p.unit)}</span>` : ""}</div>`;
   else if (p.kind === "sort") body = `<div class="legend">${p.buckets.map(b => `<b>${esc(b.split(" (")[0])}</b>${b.includes("(") ? " (" + esc(b.split(" (")[1]) : ""}`).join(" · ")}</div>
     ${p.items.map((it, k) => `<div class="row" data-k="${k}"><span class="it">${ico(it[0])}<span>${esc(it[0])}</span></span><span class="seg">${p.buckets.map((b, j) => `<button data-k="${k}" data-j="${j}">${esc(b.split(" (")[0])}</button>`).join("")}</span></div>`).join("")}`;
   else if (p.kind === "match") body = p.pairs.map((pr, k) => `<div class="row mrow" data-k="${k}"><b class="it">${ico(pr[0])}<span>${esc(pr[0])}</span></b><span><label for="m${k}" class="hidden">Job of ${esc(pr[0])}</label><select id="m${k}" data-k="${k}"><option value="">Choose the job...</option>${p.rights.map(j => `<option value="${j}">${esc(p.pairs[j][1])}</option>`).join("")}</select></span></div>`).join("");
   else if (p.kind === "order") body = `<div class="legend">Tap the items in the right order. Tap a numbered item to take it back.</div><div class="picked" id="picked"></div><div class="pool" id="pool"></div>`;
-  else if (p.kind === "spot") body = `<div class="pic">${p.pic === "board" ? boardSVG() : backSVG()}</div><div class="legend" id="spotSaid">Click on the picture.</div>`;
+  else if (p.kind === "spot") body = `<div class="pic">${spotPhoto(p.pic)}</div><div class="legend" id="spotSaid">Click on the picture.</div>`;
   $("#roomView").innerHTML = header() + `<div class="card" style="--rc:${rm.color}" id="pc">
     <div class="legend"><b>${label}</b>${isBonus ? " (extra points, optional)" : ""}</div>
     <div class="talk">${speaker(p.story)}<div class="story bubble">${esc(p.story)}</div></div>${p.img ? `<div class="media"><img src="img/${p.img}.jpg" alt="Photo for this puzzle"></div>` : ""}
@@ -247,8 +225,8 @@ function wirePuzzle(p) {
   if (p.kind === "match") pc.querySelectorAll("select").forEach(s => s.onchange = () => { ans[+s.dataset.k] = s.value === "" ? undefined : +s.value; s.closest(".row").classList.remove("bad"); });
   if (p.kind === "order") {
     const draw = () => {
-      $("#picked").innerHTML = ans.map(k => `<button data-k="${k}">${(p.noPics || p.img) ? "" : Ic.iconHTML(Ic.iconFor(p.items[k]), "ic sm")}<span>${esc(p.items[k])}</span></button>`).join("") || `<span class="note" style="color:var(--mute)">Your order shows here.</span>`;
-      $("#pool").innerHTML = p.pool.filter(k => !ans.includes(k)).map(k => `<button data-k="${k}">${(p.noPics || p.img) ? "" : Ic.iconHTML(Ic.iconFor(p.items[k]), "ic sm")}<span>${esc(p.items[k])}</span></button>`).join("");
+      $("#picked").innerHTML = ans.map(k => `<button data-k="${k}">${p.pics ? Ic.iconHTML(Ic.iconFor(p.items[k]), "ic sm") : ""}<span>${esc(p.items[k])}</span></button>`).join("") || `<span class="note" style="color:var(--mute)">Your order shows here.</span>`;
+      $("#pool").innerHTML = p.pool.filter(k => !ans.includes(k)).map(k => `<button data-k="${k}">${p.pics ? Ic.iconHTML(Ic.iconFor(p.items[k]), "ic sm") : ""}<span>${esc(p.items[k])}</span></button>`).join("");
       $("#picked").querySelectorAll("button").forEach(b => b.onclick = () => { ans = ans.filter(x => x !== +b.dataset.k); draw(); });
       $("#pool").querySelectorAll("button").forEach(b => b.onclick = () => { ans.push(+b.dataset.k); draw(); });
     };

@@ -48,14 +48,14 @@ function showStory(ov, done) {
   ov.querySelector("#stSkip").onclick = end; ov.querySelector("#stGo").onclick = end;
 }
 
-const BANNER = [["usbcplug", "usbaplug", "ethplug", "microphone", "keyboard", "monitor", "webcam", "printer"],
-  ["board", "cpu", "ram", "standoff", "power24", "screw", "gpu", "nvme"],
-  ["ram", "bit", "byte", "gb", "tb", "typing", "kb", "mb"],
-  ["hdd", "ssd", "nvme", "folder", "gaugefull", "rocket", "trash", "snail"],
-  ["gpu", "gpuchip", "npu", "tpu", "monitor", "gamepad", "cube", "film"]];
+const BANNER = [["cable_usbc_a", "cable_hdmi", "cable_ethernet", "keyboard", "microphone", "webcam", "monitor", "cable_displayport"],
+  ["motherboard", "cpu", "dimm", "pcie", "atx24", "sataport", "m2", "psu"],
+  ["ram_ddr4_kit", "ram_ddr5_kit", "ram_ddr4_stick", "dimm", "ram", "ram_ddr4_kit", "ram_ddr5_kit", "ram_ddr4_stick"],
+  ["hdd", "sata_ssd", "nvme_ssd", "cable_sata", "hdd", "sata_ssd", "nvme_ssd", "m2"],
+  ["gpu_2fan", "gpu_3fan", "cpu", "monitor", "gpu_3fan", "pcie", "gpu_2fan", "monitor"]];
 function banner(r, name, color, big) {
   const Ic = root.Icons, keys = BANNER[r - 1];
-  const items = keys.map((k, i) => `<span class="fl" style="left:${38 + i * 7.4}%;top:${[14, 50, 22, 58, 10, 46, 26, 56][i]}%;animation-delay:${(i * .35).toFixed(2)}s">${Ic.iconHTML(k, "bic")}</span>`).join("");
+  const items = keys.filter(k => Ic.has(k)).map((k, i) => `<span class="fl" style="left:${38 + i * 7.4}%;top:${[14, 50, 22, 58, 10, 46, 26, 56][i]}%;animation-delay:${(i * .35).toFixed(2)}s">${Ic.iconHTML(k, "bic")}</span>`).join("");
   return `<div class="banner ${big ? "big" : ""}" style="--c:${color}">${items}<div class="bt"><span>ROOM ${r}</span><b>${esc(name)}</b></div></div>`;
 }
 function doorScene(color, final) {

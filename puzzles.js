@@ -75,12 +75,11 @@ function r1Cable(R) {
 }
 function r1Usb(R) {
   const v = R.int(0, 1);
-  const O = ["The small, oval plug that fits either way up", "The wide, flat rectangle plug",
-    "The clear plastic plug with a little clip", "The plug with one corner cut off"];
-  return { kind: "mc", story: `${R.pick(KIDS)} needs a USB plug.`,
-    q: v ? "Which plug is USB-A?" : "Which plug is USB-C?", opts: v ? [O[1], O[0], O[2], O[3]] : O, ans: 0,
-    hint: "USB-C is the newer, smaller plug. USB-A is the older, bigger one.",
-    why: "USB-A = the wide, flat rectangle plug. USB-C = the small, oval plug that fits either way up. The clip plug is Ethernet; the cut-corner plug is DisplayPort." };
+  return { kind: "mc", imgOpts: true, story: `${R.pick(KIDS)} needs a ${v ? "USB-A" : "USB-C"} plug from the cable box.`,
+    q: v ? "Which photo shows a USB-A plug?" : "Which photo shows a USB-C plug?",
+    opts: v ? ["usba", "usbc", "rj45", "dpplug"] : ["usbc", "usba", "rj45", "dpplug"], ans: 0,
+    hint: v ? "USB-A is the older, bigger USB plug: a wide, flat rectangle." : "USB-C is the newer, small USB plug. It is oval, with round ends.",
+    why: "USB-A = wide, flat rectangle. USB-C = small and oval, and it fits either way up. The plug with the clip is Ethernet. The plug with one cut corner is DisplayPort." };
 }
 function r1UsbC(R) {
   const D = R.pick([["a new drawing tablet", "I cannot connect my new drawing tablet"], ["a new game controller", "My new game controller will not connect"],
@@ -96,7 +95,7 @@ function r1Spot(R) {
   const T = R.pick([
     ["eth", `${R.pick(KIDS)}'s Wi-Fi is weak. Click the port for a wired internet (Ethernet) cable.`, "The Ethernet port is square, a bit bigger than USB, with a notch for the clip."],
     ["usb3", `${R.pick(KIDS)} wants to copy files as fast as possible. Click a fast USB 3.0 port.`, "USB 3.0 ports are USB-A ports with a BLUE inside. Black ones are slower USB 2.0."],
-    ["usbc", `${R.pick(KIDS)} has a cable with a small oval plug. Click the USB-C port.`, "USB-C is the small, oval port with rounded ends."],
+    ["usb2", `${R.pick(KIDS)} wants to plug in an old USB keyboard. Save the fast ports for drives: click a slower USB 2.0 port.`, "USB 2.0 ports are USB-A ports with a BLACK inside. Blue ones are faster USB 3.0."],
     ["audio", `${R.pick(KIDS)} wants to plug in headphones. Click the audio jacks.`, "Audio jacks are small round holes, often in colors (green is for headphones)."]]);
   return { kind: "spot", pic: "back", story: "You are behind the teacher's computer.", q: T[1], target: [T[0]], hint: T[2],
     why: "Every port has its own shape, so each plug only fits the right port." };
@@ -143,12 +142,12 @@ function r1bBoth(R) {
 
 /* ---------------------------------------------------------------- ROOM 2 */
 const BOARD = {
-  cpu: ["the CPU socket", `Click the place where the CPU (the processor) goes.`, "The CPU socket is a big square with many tiny pins, near the top middle of the board."],
+  cpu: ["the CPU socket", `Click the place where the CPU (the processor) goes.`, "The CPU socket is a big square with a metal lever on its side. It is near the middle of the board, not at an edge."],
   ram: ["the RAM slots", `Click the RAM slots, where memory sticks go.`, "RAM slots are long, thin slots side by side, right next to the CPU socket."],
-  pcie: ["the PCIe x16 slot", `A new graphics card just arrived. Click the slot where it goes.`, "A graphics card goes in the LONGEST slot that runs across the board (PCIe x16)."],
-  m2: ["the M.2 slot", `Click where a small, stick-shaped NVMe SSD screws in.`, "The M.2 slot is a short, flat slot lying on the board, with a little screw hole at the end."],
-  sata: ["the SATA ports", `Click the ports where SATA data cables plug in (for HDDs and SATA SSDs).`, "SATA ports are small L-shaped ports, usually in a group near the edge of the board."],
-  power24: ["the 24-pin power connector", `Click where the big 24-pin cable from the power supply plugs in.`, "The 24-pin connector is a long, tall plug with 2 rows of holes, on the right edge of the board."]
+  pcie: ["the PCIe x16 slot", `A new graphics card just arrived. Click the slot where it goes.`, "A graphics card goes in one of the LONGEST slots that run across the lower part of the board (PCIe x16)."],
+  m2: ["the M.2 slot", `Click where a small, stick-shaped NVMe SSD screws in.`, "The M.2 slot is a tiny slot lying flat on the board, with a row of small screw holes after it (for short and long SSDs)."],
+  sata: ["the SATA ports", `Click the ports where SATA data cables plug in (for HDDs and SATA SSDs).`, "SATA ports are small ports in a group at the very edge of the board, stacked on top of each other."],
+  power24: ["the 24-pin power connector", `Click where the big 24-pin cable from the power supply plugs in.`, "The 24-pin connector is a long plug with 2 rows of 12 holes, at the edge of the board. (The small one with 8 holes is for the CPU.)"]
 };
 function r2Spot(key) {
   return R => ({ kind: "spot", pic: "board", story: `${R.pick(KIDS)} is building a computer. Look at the motherboard.`,
