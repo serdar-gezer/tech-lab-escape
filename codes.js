@@ -2,7 +2,7 @@
 (function (root) {
   const ALPH = "ACDEFHJKMNPRTUVWXY3479";
   const WORDS = ["CABLE", "BOARD", "MEMORY", "PIXEL"];
-  const ROOM_SIZE = 13, BONUS = 2;
+  const ROOM_SIZE = 24, BONUS = 2; // 23 main puzzles + the door lock
   function fnv(s) {
     let h = 0x811c9dc5;
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
@@ -23,7 +23,7 @@
     for (let i = 0; i < 4; i++) { out += ALPH[h % ALPH.length]; h = Math.floor(h / ALPH.length); }
     return out;
   }
-  // score packed as main*3+bonus (main 0..13, bonus 0..2)
+  // score packed as main*3+bonus (main 0..ROOM_SIZE, bonus 0..2)
   function exitCode(student, room, main, bonus) {
     return WORDS[room - 1] + "-" + suffix(student, room, main * 3 + bonus);
   }

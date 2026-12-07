@@ -15,29 +15,46 @@ function makeR(seed) {
   };
   return R;
 }
+function prep(p, R) {
+  // shuffle display order once, deterministically
+  if (p.opts && p.kind === "mc") p.order = R.shuffle(p.opts.map((_, i) => i));
+  if (p.kind === "multi") p.order = p.opts.map((_, i) => i);
+  if (p.kind === "order") p.pool = R.shuffle(p.items.map((_, i) => i));
+  if (p.kind === "match") p.rights = R.shuffle(p.pairs.map((_, i) => i));
+  return p;
+}
+/* Room = main puzzles (cases add several steps), then the final lock, then the bonus puzzles. */
 function buildRoom(student, r) {
   const R = makeR(Codes.fnv("room|" + student + "|" + r));
-  const room = ROOMS[r - 1];
-  const bonus = R.shuffle(room.bonus).slice(0, Codes.BONUS);
-  return [...room.main, ...bonus].map(g => {
-    const p = g(R);
-    // shuffle display order once, deterministically
-    if (p.opts && p.kind === "mc") { p.order = R.shuffle(p.opts.map((_, i) => i)); }
-    if (p.kind === "multi") p.order = p.opts.map((_, i) => i);
-    if (p.kind === "order") p.pool = R.shuffle(p.items.map((_, i) => i));
-    if (p.kind === "match") p.rights = R.shuffle(p.pairs.map((_, i) => i));
-    return p;
+  const room = ROOMS[r - 1], out = [];
+  room.main.forEach((g, gi) => {
+    const res = g(R), arr = Array.isArray(res) ? res : [res];
+    arr.forEach((p, si) => { p.src = [gi, Array.isArray(res) ? si : -1]; if (Array.isArray(res)) { p.caseStep = si + 1; p.caseLen = arr.length; } out.push(prep(p, R)); });
   });
+  out.push(Puzzles.makeLock(r, R));
+  const bonus = R.shuffle(room.bonus).slice(0, Codes.BONUS);
+  bonus.forEach(g => out.push(prep(g(R), R)));
+  return out;
 }
+/* A missed puzzle comes back once at the end with new numbers. */
+function reviewPuzzle(student, r, i) {
+  const [gi, si] = P[i].src, R = makeR(Codes.fnv("rev|" + student + "|" + r + "|" + i));
+  const res = ROOMS[r - 1].main[gi](R), p = si < 0 ? res : res[si];
+  if (si >= 0) { p.caseStep = si + 1; p.caseLen = res.length; }
+  return prep(p, R);
+}
+const LOCK = () => N - 1;
+const clueAt = () => { const m = N - 1; return [1, 2, 3, 4].map(k => Math.round(m * k / 4)); }; // clue k is found after this many main puzzles
+const cluesFound = st => st.phase === "play" ? clueAt().filter(x => st.i >= x).length : 4;
 
 /* ---------- state ---------- */
 let S = null; // {student, rooms:{r:{i, main, bonus, tries:{}, phase, done, code}}}
-const blank = () => ({ i: 0, main: 0, bonus: 0, tries: {}, phase: "play", done: false, code: null, missed: [] });
+const blank = () => ({ i: 0, main: 0, bonus: 0, tries: {}, phase: "play", done: false, code: null, missed: [], review: [], ri: 0 });
 function save() { try { localStorage.setItem("tle:" + S.student, JSON.stringify(S)); localStorage.setItem("tle:last", S.student); } catch (e) {} }
 function load(student) {
   let d = null;
   try { d = JSON.parse(localStorage.getItem("tle:" + student) || "null"); } catch (e) {}
-  return d && d.student === student ? d : { student, rooms: {} };
+  return d && d.student === student && d.v === 2 ? d : { student, rooms: {}, v: 2, seen: !!(d && d.seen) };
 }
 const roomState = r => (S.rooms[r] = S.rooms[r] || blank());
 const isOpen = r => r === 1 || (S.rooms[r - 1] && S.rooms[r - 1].done);
@@ -156,38 +173,56 @@ function showCatalog() {
 }
 
 /* ---------- room ---------- */
-let P = null, cur = 0, R0 = 0, ans = null, lock = 0;
+let P = null, cur = 0, R0 = 0, ans = null, lock = 0, CP = null, MODE = "main";
 function openRoom(r) {
   R0 = r; P = buildRoom(S.student, r);
   const st = roomState(r); save();
   $("#mapView").classList.add("hidden");
   const v = $("#roomView"); v.classList.remove("hidden");
   if (st.done) return showDone();
-  if (st.i >= P.length) return finishRoom();
-  if (st.phase === "bonusAsk" || (st.i === N && st.phase === "play")) return showBonusAsk();
+  if (st.phase === "review") return showReview();
+  if (st.phase === "lock") return showPuzzle(LOCK());
+  if (st.phase === "bonusAsk") return showBonusAsk();
+  if (st.phase === "bonus") return st.i >= P.length ? finishRoom() : showPuzzle(st.i);
   if (st.i === 0 && !st.started) return showIntro();
+  if (st.i >= LOCK()) return startReview();
   showPuzzle(st.i);
 }
 function header(sub) {
   const rm = ROOMS[R0 - 1], st = roomState(R0);
-  const leds = Array.from({ length: N }, (_, i) => `<span class="led ${i < st.i ? (st.missed.includes(i) ? "miss" : "on") : ""}"></span>`).join("");
+  const leds = Array.from({ length: N }, (_, i) => `<span class="led ${i === LOCK() ? "lk" : ""} ${(i < st.i || (i === LOCK() && st.lockDone)) ? (st.missed.includes(i) ? "miss" : "on") : ""}"></span>`).join("");
   return `<div class="top"><button class="btn ghost" id="toMap">Map</button><h2 style="margin:0">Room ${R0}: ${esc(rm.name)}</h2><span class="sp"></span>
-    <div class="leds" title="Green = right on the first try">${leds}</div><button class="btn ghost" id="catBtn2">Catalog</button></div>${sub || ""}`;
+    <button class="btn ghost" id="clueBtn">Clue cards ${cluesFound(st)}/4</button><button class="btn ghost" id="catBtn2">Catalog</button></div>
+    <div class="ledrow"><span>Score lights:</span><div class="leds" title="Green = right on the first try. The last light is the door lock.">${leds}</div></div>${sub || ""}`;
 }
-function wireHeader() { $("#toMap").onclick = showMap; $("#catBtn2").onclick = showCatalog; }
+function clueCard(c, k, open) {
+  return `<div class="clue"><b class="cl">Clue ${"ABCD"[k]}</b>${open ? `${c.img ? `<img src="img/${c.img}.jpg" alt="Photo for clue ${"ABCD"[k]}">` : ""}<span>${esc(c.q)}</span>` : `<span class="note">Not found yet. Keep solving puzzles!</span>`}</div>`;
+}
+function showClues() {
+  const st = roomState(R0), f = cluesFound(st), L = P[LOCK()], ov = $("#ov");
+  ov.innerHTML = `<div class="card"><div class="top"><h2>Clue cards</h2><span class="sp"></span><button class="btn dark" id="clX">Close</button></div>
+    <p>Each clue card gives one digit of the door code. You can solve them now or at the door.</p><div class="clues">${L.clues.map((c, k) => clueCard(c, k, k < f)).join("")}</div></div>`;
+  ov.classList.remove("hidden"); $("#clX").onclick = () => ov.classList.add("hidden");
+}
+function wireHeader() { $("#toMap").onclick = showMap; $("#catBtn2").onclick = showCatalog; $("#clueBtn").onclick = showClues; }
 function showIntro() {
   const rm = ROOMS[R0 - 1];
   $("#roomView").innerHTML = header() + `${Scenes.banner(R0, rm.name, rm.color, true)}<div class="card" style="--rc:${rm.color}"><div class="talk">${Scenes.ROBOT}<div class="story bubble">${esc(rm.intro)}</div></div>
     <ul><li>Read the whole puzzle before you answer.</li><li>A <b>green light</b> = right on the first try. That is your score, so take your time.</li>
-    <li>If you are wrong, read the yellow hint and try again.</li><li>The <b>Catalog</b> button (top right) shows every part, code and price.</li></ul>
+    <li>If you are wrong, read the yellow hint and try again. Puzzles you miss <b>come back at the end</b> with new numbers.</li>
+    <li>Some puzzles are <b>case files</b>: one story with 3 steps.</li>
+    <li>Find <b>4 clue cards</b> on the way. At the end, they open the 4-digit door lock.</li>
+    <li>The <b>Catalog</b> button (top right) shows every part, code and price.</li></ul>
     <div class="foot"><button class="btn" id="go">Start Room ${R0}</button></div></div>`;
   wireHeader();
   $("#go").onclick = () => { roomState(R0).started = true; save(); showPuzzle(0); };
 }
-function showPuzzle(i) {
-  cur = i; const p = P[i], st = roomState(R0), rm = ROOMS[R0 - 1];
-  const isBonus = i >= N;
-  const label = isBonus ? `Bonus puzzle ${i - N + 1} of ${Codes.BONUS}` : `Puzzle ${i + 1} of ${N}`;
+function showPuzzle(i, rp) {
+  const st = roomState(R0), rm = ROOMS[R0 - 1];
+  MODE = rp ? "review" : i === LOCK() ? "lock" : i > LOCK() ? "bonus" : "main";
+  cur = i; const p = rp || P[i]; CP = p;
+  const label = MODE === "review" ? `Second chance ${st.ri + 1} of ${st.review.length}: a puzzle you missed, with new numbers (no points, but you must solve it)`
+    : MODE === "lock" ? "The door lock" : MODE === "bonus" ? `Bonus puzzle ${i - N + 1} of ${Codes.BONUS}` : `Puzzle ${i + 1} of ${N - 1}`;
   ans = p.kind === "sort" || p.kind === "match" ? {} : p.kind === "multi" ? new Set() : p.kind === "order" ? [] : null;
   const texts = p.kind === "mc" ? (p.imgOpts ? [] : p.opts) : p.kind === "multi" ? p.opts.map(o => o[0]) : p.kind === "sort" ? p.items.map(x => x[0]) : p.kind === "order" ? p.items : p.kind === "match" ? p.pairs.map(x => x[0]) : [];
   p.pics = !p.noPics && !p.img && texts.length > 0 && texts.every(t => Ic.iconFor(t));
@@ -202,16 +237,20 @@ function showPuzzle(i) {
   else if (p.kind === "match") body = p.pairs.map((pr, k) => `<div class="row mrow" data-k="${k}"><b class="it">${ico(pr[0])}<span>${esc(pr[0])}</span></b><span><label for="m${k}" class="hidden">Job of ${esc(pr[0])}</label><select id="m${k}" data-k="${k}"><option value="">Choose the job...</option>${p.rights.map(j => `<option value="${j}">${esc(p.pairs[j][1])}</option>`).join("")}</select></span></div>`).join("");
   else if (p.kind === "order") body = `<div class="legend">Tap the items in the right order. Tap a numbered item to take it back.</div><div class="picked" id="picked"></div><div class="pool" id="pool"></div>`;
   else if (p.kind === "spot") body = `<div class="pic">${spotPhoto(p.pic)}</div><div class="legend" id="spotSaid">Click on the picture.</div>`;
-  $("#roomView").innerHTML = header() + `<div class="card" style="--rc:${rm.color}" id="pc">
-    <div class="legend"><b>${label}</b>${isBonus ? " (extra points, optional)" : ""}</div>
-    <div class="talk">${speaker(p.story)}<div class="story bubble">${esc(p.story)}</div></div>${p.img ? `<div class="media"><img src="img/${p.img}.jpg" alt="Photo for this puzzle"></div>` : ""}
+  else if (p.kind === "lock") body = `<div class="clues">${p.clues.map((c, k) => clueCard(c, k, true)).join("")}</div>
+    <div class="lockrow">${p.clues.map((c, k) => `<label><b>${"ABCD"[k]}</b><input class="dig" data-k="${k}" maxlength="1" inputmode="numeric" autocomplete="off" aria-label="Digit ${"ABCD"[k]}"></label>`).join("")}</div>`;
+  const caseTag = p.caseName ? `<div class="casetag">Case file: <b>${esc(p.caseName)}</b> · step ${p.caseStep} of ${p.caseLen}</div>` : "";
+  $("#roomView").innerHTML = header() + `<div class="card ${MODE === "review" ? "rev" : ""}" style="--rc:${rm.color}" id="pc">
+    <div class="legend"><b>${label}</b>${MODE === "bonus" ? " (extra points, optional)" : ""}</div>${caseTag}
+    <div class="talk">${p.kind === "lock" ? Scenes.ROBOT : speaker(p.story)}<div class="story bubble">${esc(p.story)}</div></div>${p.img ? `<div class="media"><img src="img/${p.img}.jpg" alt="Photo for this puzzle"></div>` : ""}
     <div class="q">${esc(p.q)}</div>${body}<div id="fb"></div>
-    <div class="foot"><button class="btn" id="check">Check</button>${isBonus ? `<button class="btn ghost" id="skip">Skip bonus</button>` : ""}<span class="note" id="wait" style="color:var(--mute)"></span></div></div>`;
+    <div class="foot"><button class="btn" id="check">${p.kind === "lock" ? "Open the door" : "Check"}</button>${MODE === "bonus" ? `<button class="btn ghost" id="skip">Skip bonus</button>` : ""}<span class="note" id="wait" style="color:var(--mute)"></span></div></div>`;
   wireHeader(); wirePuzzle(p);
   if (p.img || p.imgOpts) { const cb = $("#catBtn2"); cb.disabled = true; cb.title = "The catalog is closed for this puzzle. Use what you know!"; cb.textContent = "Catalog closed"; }
   if ($("#skip")) $("#skip").onclick = finishRoom;
-  if (st.tries[i]) showHint(p, true);
+  if (st.tries[tryKey()]) showHint(p, true);
 }
+const tryKey = () => MODE === "review" ? "r" + roomState(R0).ri : cur;
 function speaker(story) {
   let best = null, at = 1e9;
   for (const nm of NAMES) { const k = story.indexOf(nm); if (k >= 0 && (k < at || (k === at && nm.length > best.length))) { best = nm; at = k; } }
@@ -237,6 +276,11 @@ function wirePuzzle(p) {
     ans = g.dataset.part; g.classList.add("hit");
     $("#spotSaid").innerHTML = `You picked: <b>${esc(g.dataset.name)}</b>. Press Check.`;
   });
+  if (p.kind === "lock") {
+    const ds = [...pc.querySelectorAll(".dig")];
+    ds.forEach((d, k) => d.addEventListener("input", () => { d.value = d.value.replace(/\D/g, "").slice(-1); d.classList.remove("bad"); if (d.value && ds[k + 1]) ds[k + 1].focus(); }));
+    ds[ds.length - 1].addEventListener("keydown", e => { if (e.key === "Enter") check(); });
+  }
   if (p.kind === "num") $("#numIn").addEventListener("keydown", e => { if (e.key === "Enter") check(); });
   $("#check").onclick = check;
 }
@@ -259,41 +303,56 @@ function grade(p) {
     }
     case "order": if (ans.length < p.items.length) return "all"; return ans.every((k, i) => k === i);
     case "spot": if (!ans) return "pick"; return p.target.includes(ans);
+    case "lock": {
+      const ds = [...pc.querySelectorAll(".dig")]; if (ds.some(d => d.value === "")) return "all";
+      ans = ds.map(d => +d.value); let ok = true;
+      ds.forEach((d, k) => { const bad = ans[k] !== p.ans[k]; d.classList.toggle("bad", bad); if (bad) ok = false; }); return ok;
+    }
   }
 }
 function check() {
   if (Date.now() < lock) return;
-  const p = P[cur], st = roomState(R0), g = grade(p), fb = $("#fb");
+  const p = CP, st = roomState(R0), g = grade(p), fb = $("#fb"), key = tryKey();
   if (g === "pick") { fb.innerHTML = `<div class="fb hint">Choose an answer first.</div>`; return; }
-  if (g === "all") { fb.innerHTML = `<div class="fb hint">Answer every part first.</div>`; return; }
+  if (g === "all") { fb.innerHTML = `<div class="fb hint">${p.kind === "lock" ? "Type all 4 digits first." : "Answer every part first."}</div>`; return; }
   if (g === "num") { fb.innerHTML = `<div class="fb hint">Type only a number, like 12 or 2.5.</div>`; return; }
   if (g === true) {
-    const first = !st.tries[cur];
-    if (cur < N) { if (first) st.main++; else if (!st.missed.includes(cur)) st.missed.push(cur); }
-    else if (first) st.bonus++;
-    st.i = cur + 1; save();
+    const first = !st.tries[key];
+    let clueMsg = "";
+    if (MODE === "main" || MODE === "lock") { if (first) st.main++; else if (!st.missed.includes(cur)) st.missed.push(cur); }
+    if (MODE === "bonus" && first) st.bonus++;
+    if (MODE === "main") { const before = cluesFound(st); st.i = cur + 1; const after = cluesFound(st); if (after > before) clueMsg = `<div class="fb clue-new"><b>You found clue card ${"ABCD"[after - 1]}!</b> ${esc(P[LOCK()].clues[after - 1].q)}<br><small>It is saved under the "Clue cards" button. You need it for the door lock.</small></div>`; }
+    if (MODE === "review") st.ri++;
+    if (MODE === "lock") { st.lockDone = true; st.phase = "bonusAsk"; }
+    if (MODE === "bonus") st.i = cur + 1;
+    save();
     if (p.kind === "mc") $("#pc").querySelector(`.opt[data-k="${ans}"]`)?.classList.add("right");
-    fb.innerHTML = `<div class="fb ok"><b>${first ? "Correct on the first try! Green light." : "Correct!"}</b> ${esc(p.why)}</div>`;
-    const btn = $("#check"); btn.textContent = cur + 1 === N ? "Open the door" : cur + 1 >= P.length ? "Get my exit code" : "Next puzzle"; btn.onclick = next;
+    fb.innerHTML = `<div class="fb ok"><b>${MODE === "review" ? "Correct! You fixed it." : first ? "Correct on the first try! Green light." : "Correct!"}</b> ${esc(p.why)}</div>${clueMsg}`;
+    const btn = $("#check");
+    btn.textContent = MODE === "lock" ? "Go through the door" : MODE === "bonus" ? (cur + 1 >= P.length ? "Get my exit code" : "Next bonus puzzle")
+      : MODE === "main" && cur + 1 === LOCK() ? "Go to the door" : "Next puzzle";
+    btn.onclick = next;
     $("#skip")?.remove(); $("#pc").querySelectorAll("button.opt, .seg button, select, input, .pool button, .picked button").forEach(x => x.disabled = true);
     $("#pc").querySelectorAll("[data-part]").forEach(x => x.onclick = null);
     btn.focus(); Scenes.burst(btn); $("#pc").classList.add("win");
     $("#roomView").querySelector(".leds").outerHTML = header().match(/<div class="leds"[\s\S]*?<\/div>/)[0];
-    const leds = $("#roomView").querySelectorAll(".led"); if (cur < N && leds[cur]) leds[cur].classList.add("pop");
+    $("#clueBtn").textContent = `Clue cards ${cluesFound(st)}/4`;
+    const leds = $("#roomView").querySelectorAll(".led"); if ((MODE === "main" || MODE === "lock") && leds[cur]) leds[cur].classList.add("pop");
     return;
   }
-  st.tries[cur] = (st.tries[cur] || 0) + 1; save();
+  st.tries[key] = (st.tries[key] || 0) + 1; save();
   if (p.kind === "mc") $("#pc").querySelector(`.opt[data-k="${ans}"]`)?.classList.add("wrong"), ans = null;
   if (p.kind === "spot") { const g2 = $("#pc").querySelector(`[data-part="${ans}"]`); g2?.classList.remove("hit"); g2?.classList.add("miss"); }
   $("#pc").classList.remove("shake"); void $("#pc").offsetWidth; $("#pc").classList.add("shake");
   showHint(p, false);
 }
 function showHint(p, again) {
-  const st = roomState(R0), t = st.tries[cur] || 0;
+  const st = roomState(R0), t = st.tries[tryKey()] || 0;
   let extra = "";
-  if (p.kind === "order") extra = ` You have ${ans.filter((k, i) => k === i).length} of ${p.items.length} in the right place.`;
+  if (p.kind === "order" && !again) extra = ` You have ${ans.filter((k, i) => k === i).length} of ${p.items.length} in the right place.`;
   if (p.kind === "spot" && ans) extra = ` That was ${$("#pc").querySelector(`[data-part="${ans}"]`)?.dataset.name || "not it"}.`;
-  $("#fb").innerHTML = `<div class="fb ${again ? "hint" : "no"}"><b>${again ? "Try again." : "Not yet."}</b>${esc(extra)}</div><div class="fb hint"><b>Hint:</b> ${esc(p.hint)}${t >= 3 ? `<br><b>Extra help:</b> ${esc(p.why)}` : ""}</div>`;
+  if (p.kind === "lock" && Array.isArray(ans)) { const bad = ans.map((d, k) => d !== p.ans[k] ? "ABCD"[k] : "").filter(Boolean); extra = ` Check clue ${bad.join(" and ")} again.`; }
+  $("#fb").innerHTML = `<div class="fb ${again ? "hint" : "no"}"><b>${again ? "Try again." : "Not yet."}</b>${esc(extra)}</div><div class="fb hint"><b>Hint:</b> ${esc(p.hint)}${t >= 3 && p.kind !== "lock" ? `<br><b>Extra help:</b> ${esc(p.why)}` : ""}</div>`;
   if (!again) {
     const secs = Math.min(3 + t * 2, 9); lock = Date.now() + secs * 1000;
     const btn = $("#check"), w = $("#wait"); btn.disabled = true;
@@ -301,9 +360,34 @@ function showHint(p, again) {
     tick();
   }
 }
+function startReview() {
+  const st = roomState(R0);
+  if (st.phase === "play") { st.phase = "review"; st.review = st.missed.filter(i => i < LOCK()); st.ri = 0; save(); }
+  showReview();
+}
+function showReview() {
+  const st = roomState(R0);
+  if (st.ri >= st.review.length) { st.phase = "lock"; save(); return showLockIntro(); }
+  if (st.ri === 0 && !st.revSeen) {
+    st.revSeen = true; save();
+    $("#roomView").innerHTML = header() + `<div class="card" style="--rc:${ROOMS[R0 - 1].color}"><div class="talk">${Scenes.ROBOT}<div class="story bubble">Almost at the door! First, the ${st.review.length} puzzle${st.review.length > 1 ? "s" : ""} you missed come${st.review.length > 1 ? "" : "s"} back with new numbers. Solve ${st.review.length > 1 ? "them" : "it"} to practice. Your score does not change.</div></div>
+      <div class="foot"><button class="btn" id="go">Start the second chance</button></div></div>`;
+    wireHeader(); $("#go").onclick = () => showPuzzle(-1, reviewPuzzle(S.student, R0, st.review[st.ri]));
+    return;
+  }
+  showPuzzle(-1, reviewPuzzle(S.student, R0, st.review[st.ri]));
+}
+function showLockIntro() {
+  $("#roomView").innerHTML = header() + `<div class="card door">${lockSVG(false)}<h2>You reached the door!</h2>
+    <p>The door has a 4-digit lock. You found all 4 clue cards. Each clue card gives one digit.</p>
+    <div class="foot" style="justify-content:center"><button class="btn" id="go">Go to the lock</button></div></div>`;
+  wireHeader(); $("#go").onclick = () => showPuzzle(LOCK());
+}
 function next() {
   const st = roomState(R0);
-  if (cur + 1 === N) { st.phase = "bonusAsk"; save(); return showBonusAsk(); }
+  if (MODE === "main") return cur + 1 >= LOCK() ? startReview() : showPuzzle(cur + 1);
+  if (MODE === "review") return showReview();
+  if (MODE === "lock") return showBonusAsk();
   if (cur + 1 >= P.length) return finishRoom();
   showPuzzle(cur + 1);
 }
@@ -317,7 +401,7 @@ function showBonusAsk() {
     <p>There is a <b>bonus lock</b> with ${Codes.BONUS} harder puzzles. Each one right on the first try gives extra points. You can skip it.</p>
     <div class="foot" style="justify-content:center"><button class="btn" id="bon">Try the bonus</button><button class="btn ghost" id="nob" style="color:var(--ink);border-color:#9fb9ae">Skip, show my exit code</button></div></div>`;
   wireHeader();
-  $("#bon").onclick = () => { st.phase = "bonus"; save(); showPuzzle(N); };
+  $("#bon").onclick = () => { st.phase = "bonus"; st.i = N; save(); showPuzzle(N); };
   $("#nob").onclick = finishRoom;
 }
 function finishRoom() {
