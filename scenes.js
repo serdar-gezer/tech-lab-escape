@@ -42,10 +42,10 @@ const STORY = ["3:15 PM. Everyone has left the computer lab... except you.", "SL
   "The door is LOCKED. The only way out is through four rooms of hardware puzzles.", "Solve every room to escape. Good luck, technician!"];
 function showStory(ov, done) {
   ov.innerHTML = `<div class="story-wrap">${storySVG()}<div class="caps">${STORY.map((t, i) => `<p class="cap" style="animation-delay:${[0.4, 2.0, 3.8, 5.6][i]}s">${esc(t)}</p>`).join("")}</div>
-    <div class="foot" style="justify-content:center"><button class="btn ghost" id="stSkip">Skip</button><button class="btn go-late" id="stGo">Start the escape</button></div></div>`;
+    <div class="foot" style="justify-content:center"><button class="btn go-late" id="stGo" disabled>Start the escape</button></div></div>`;
   ov.classList.remove("hidden"); ov.classList.add("dark");
   const end = () => { ov.classList.add("hidden"); ov.classList.remove("dark"); ov.innerHTML = ""; done(); };
-  ov.querySelector("#stSkip").onclick = end; ov.querySelector("#stGo").onclick = end;
+  const go = ov.querySelector("#stGo"); go.onclick = end; setTimeout(() => { go.disabled = false; go.focus(); }, 6600);
 }
 
 const BANNER = [["cable_usbc_a", "cable_hdmi", "cable_ethernet", "keyboard", "microphone", "webcam", "monitor", "cable_displayport"],
